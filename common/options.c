@@ -3693,8 +3693,21 @@ fqdn6_universe_decode(struct option_state *options,
 				FQDN_NO_CLIENT_UPDATE, 0))
 		goto error;
 
+	/* The wire-format domain name comes straight from the client and is
+	 * not guaranteed to be terminated within the option.  MRns_name_ntop()
+	 * has no end-of-source bound and walks labels until it finds a root
+	 * label, so an unterminated name makes it read past the option buffer.
+	 * Unpack it first with buffer + length as the limit to reject anything
+	 * that runs off the end before converting. */
+	unsigned char namebuf[NS_MAXCDNAME];
+	if (MRns_name_unpack(buffer + 1, buffer + length, buffer + 1,
+			     namebuf, sizeof(namebuf)) == -1) {
+		log_error("Invalid dhcp6.fqdn domain name.");
+		goto error;
+	}
+
 	/* Convert the domain name to textual representation for config. */
-	len = MRns_name_ntop(buffer + 1, (char *)bp->data + 3, bp_size - 3);
+	len = MRns_name_ntop(namebuf, (char *)bp->data + 3, bp_size - 3);
 	if (len == -1) {
 		log_error("Unable to convert dhcp6.fqdn domain name to "
 			  "printable form.");
