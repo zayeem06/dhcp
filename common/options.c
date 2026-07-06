@@ -3693,6 +3693,15 @@ fqdn6_universe_decode(struct option_state *options,
 				FQDN_NO_CLIENT_UPDATE, 0))
 		goto error;
 
+	/* MRns_name_ntop() has no end-of-source bound and walks the wire name
+	 * until it meets a root label, so a name with no terminating 0x00
+	 * inside the option would make it read past the packet data. Validate
+	 * that the encoded name is contained in the option first. */
+	if (MRns_name_len(buffer + length, buffer + 1) == -1) {
+		log_error("Invalid dhcp6.fqdn domain name.");
+		goto error;
+	}
+
 	/* Convert the domain name to textual representation for config. */
 	len = MRns_name_ntop(buffer + 1, (char *)bp->data + 3, bp_size - 3);
 	if (len == -1) {
