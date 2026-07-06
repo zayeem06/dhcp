@@ -5985,6 +5985,20 @@ iterate_over_ia_na(struct data_string *reply_ret,
 		}
 
 		/*
+		 * The match/nomatch callbacks read a 16-byte address out of
+		 * iaaddr, so a client-supplied IAADDR shorter than a full
+		 * address record would make them read past the option buffer.
+		 */
+		if (iaaddr.len < IAADDR_OFFSET) {
+			log_error("iterate_over_ia_na: invalid IAADDR length %u.",
+				  iaaddr.len);
+			data_string_forget(&iaaddr, MDL);
+			option_state_dereference(&cli_enc_opt_state, MDL);
+			data_string_forget(&cli_enc_opt_data, MDL);
+			continue;
+		}
+
+		/*
 		 * Now we need to figure out which host record matches
 		 * this IA_NA and IAADDR (encapsulated option contents
 		 * matching a host record by option).
@@ -6439,6 +6453,19 @@ iterate_over_ia_pd(struct data_string *reply_ret,
 			log_error("iterate_over_ia_pd: "
 				  "error evaluating IAPREFIX.");
 			goto exit;
+		}
+
+		/*
+		 * The host match and the callbacks read the prefix-length
+		 * byte at +8 and a 16-byte address at +9, so a client-supplied
+		 * IAPREFIX shorter than a full prefix record would make them
+		 * read past the option buffer.
+		 */
+		if (iaprefix.len < IAPREFIX_OFFSET) {
+			log_error("iterate_over_ia_pd: invalid IAPREFIX length %u.",
+				  iaprefix.len);
+			data_string_forget(&iaprefix, MDL);
+			continue;
 		}
 
 		/*
