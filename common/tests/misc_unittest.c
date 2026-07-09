@@ -217,6 +217,48 @@ ATF_TC_BODY(print_hex_only, tc)
     }
 }
     	
+ATF_TC(print_hw_addr);
+
+ATF_TC_HEAD(print_hw_addr, tc)
+{
+    atf_tc_set_md_var(tc, "descr", "Verify hardware address formatting.");
+}
+
+/* This test exercises print_hw_addr, including lengths larger than the
+ * 16-byte hardware address its output buffer is sized for.
+ */
+ATF_TC_BODY(print_hw_addr, tc)
+{
+    unsigned char data[64];
+    char *ref = "00:01:02:03:04:05";
+    char *ref_max = "00:01:02:03:04:05:06:07:08:09:0a:0b:0c:0d:0e:0f";
+    char *result;
+    int datalen = sizeof(data);
+    int i;
+
+    for (i = 0; i < datalen; i++)
+	data[i] = i;
+
+    /* A normal length produces the expected string. */
+    result = print_hw_addr(1, 6, data);
+    if (strcmp(result, ref)) {
+	atf_tc_fail("result doesn't match ref");
+    }
+
+    /* The largest address that fits produces the expected string. */
+    result = print_hw_addr(1, 16, data);
+    if (strcmp(result, ref_max)) {
+	atf_tc_fail("max length result doesn't match ref");
+    }
+
+    /* An oversized length (e.g. an over-long client identifier) must not
+     * overrun the output buffer. */
+    result = print_hw_addr(1, datalen, data);
+    if (strlen(result) > 48) {
+	atf_tc_fail("oversized length overran the buffer");
+    }
+}
+
 /* This macro defines main() method that will call specified
    test cases. tp and simple_test_case names can be whatever you want
    as long as it is a valid variable identifier. */
@@ -225,6 +267,7 @@ ATF_TP_ADD_TCS(tp)
     ATF_TP_ADD_TC(tp, find_percent_basic);
     ATF_TP_ADD_TC(tp, find_percent_adv);
     ATF_TP_ADD_TC(tp, print_hex_only);
+    ATF_TP_ADD_TC(tp, print_hw_addr);
 
     return (atf_no_error());
 }

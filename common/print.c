@@ -182,6 +182,10 @@ char *print_hw_addr (htype, hlen, data)
 	else {
 		s = habuf;
 		for (i = 0; i < hlen; i++) {
+			/* Make sure there's room for "xx:" and a
+			   terminating NUL before writing the next octet. */
+			if ((s - habuf) + 3 >= (int)sizeof(habuf))
+				break;
 			sprintf (s, "%02x", data [i]);
 			s += strlen (s);
 			*s++ = ':';
