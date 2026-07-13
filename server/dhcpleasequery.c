@@ -573,10 +573,16 @@ dhcpleasequery(struct packet *packet, int ms_nulltp) {
 	 	 * Set associated IPs, if requested and there are some.
 	 	 */
 		if (want_associated_ip && (assoc_ip_cnt > 0)) {
-			if (!add_option(options, 
+			/* get_associated_ips() returns the full match count,
+			   which may exceed the number of entries it stored in
+			   assoc_ips[] (capped at nassoc_ips).  Bound the option
+			   length to the buffer so we don't read past it. */
+			int sent_ips = (assoc_ip_cnt > nassoc_ips) ?
+					nassoc_ips : assoc_ip_cnt;
+			if (!add_option(options,
 					DHO_ASSOCIATED_IP,
 					assoc_ips,
-					assoc_ip_cnt * sizeof(assoc_ips[0]))) {
+					sent_ips * sizeof(assoc_ips[0]))) {
 				option_state_dereference(&options, MDL);
 				lease_dereference(&lease, MDL);
 				log_info("%s: out of memory, no reply sent",
